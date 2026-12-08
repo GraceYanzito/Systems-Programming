@@ -1,7 +1,6 @@
 #include <stdio.h>
-#include <stdlib.h>
 #include <stdint.h>
-#include <string.h>
+#include "rsa.h"
 
 static uint64_t modexp(uint64_t base, uint64_t exp, uint64_t mod) {
     uint64_t res = 1;
@@ -16,42 +15,22 @@ static uint64_t modexp(uint64_t base, uint64_t exp, uint64_t mod) {
     return res;
 }
 
-int main(int argc, char **argv) {
-    FILE *fkey, *fin, *fout;
-    unsigned long n_in = 0, exp_in = 0, d_unused = 0;
-    uint32_t m = 0, c = 0;
-    size_t bytes_read;
+uint32_t rsa_sign_u32(uint32_t msg_word, const char *priv_key_path) {
+    unsigned long n_in = 0, e_unused = 0, d_in = 0;
+    FILE *fkey = fopen(priv_key_path, "r");
+    if (!fkey) return 0;
+    fscanf(fkey, "-----BEGIN UNSAFE PRIVATE KEY-----\n%lx\n%lx\n%lx\n-----END UNSAFE PRIVATE KEY-----\n",
+           &n_in, &e_unused, &d_in);
+    fclose(fkey);
+    return (uint32_t)modexp((uint64_t)msg_word, (uint64_t)d_in, (uint64_t)n_in);
+}
 
-    if (argc != 4) {
-        return 1;
-    }
-
-    if (strcmp(argv[1], "-e") == 0) {
-        fkey = fopen("unsafe.pub", "r");
-        if (!fkey) return 1;
-        fscanf(fkey, "-----BEGIN UNSAFE PUBLIC KEY-----\n%lx\n%lx\n-----END UNSAFE PUBLIC KEY-----\n", &n_in, &exp_in);
-        fclose(fkey);
-    } else if (strcmp(argv[1], "-d") == 0) {
-        fkey = fopen("unsafe.bad", "r");
-        if (!fkey) return 1;
-        fscanf(fkey, "-----BEGIN UNSAFE PRIVATE KEY-----\n%lx\n%lx\n%lx\n-----END UNSAFE PRIVATE KEY-----\n", &n_in, &d_unused, &exp_in);
-        fclose(fkey);
-    } else {
-        return 1;
-    }
-
-    fin = fopen(argv[2], "rb");
-    if (!fin) return 1;
-    bytes_read = fread(&m, 1, sizeof(uint32_t), fin);
-    fclose(fin);
-    if (bytes_read == 0) return 1;
-
-    c = (uint32_t)modexp((uint64_t)m, (uint64_t)exp_in, (uint64_t)n_in);
-
-    fout = fopen(argv[3], "wb");
-    if (!fout) return 1;
-    fwrite(&c, 1, sizeof(uint32_t), fout);
-    fclose(fout);
-
-    return 0;
+uint32_t rsa_verify_u32(uint32_t sig_word, const char *pub_key_path) {
+    unsigned long n_in = 0, e_in = 0;
+    FILE *fkey = fopen(pub_key_path, "r");
+    if (!fkey) return 0;
+    fscanf(fkey, "-----BEGIN UNSAFE PUBLIC KEY-----\n%lx\n%lx\n-----END UNSAFE PUBLIC KEY-----\n",
+           &n_in, &e_in);
+    fclose(fkey);
+    return (uint32_t)modexp((uint64_t)sig_word, (uint64_t)e_in, (uint64_t)n_in);
 }
