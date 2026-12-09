@@ -1,0 +1,32 @@
+name: Daily Blockchain Extension
+
+on:
+  schedule:
+    - cron: '0 12 * * *'
+  workflow_dispatch:
+
+jobs:
+  mine-daily-block:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Compile C node
+        run: make
+
+      - name: Extend chain by one block
+        run: ./btc_node
+
+      - name: Upload chain artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-chain-artifact
+          path: data/chain.dat
+
+      - name: Auto-commit updated chain
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "Add daily block"
+          file_pattern: data/chain.dat
