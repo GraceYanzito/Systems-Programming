@@ -7,7 +7,8 @@ struct list_node {
 };
 
 list_t list_create(void) {
-    return NULL;
+    struct list_node *head = malloc(sizeof(struct list_node));
+    return head;
 }
 
 list_t list_append(list_t list, void *data) {
@@ -16,17 +17,16 @@ list_t list_append(list_t list, void *data) {
         return list;
     }
     node->data = data;
-    node->next = NULL;
 
     if (!list) {
         return node;
     }
 
     struct list_node *curr = list;
-    while (curr->next != NULL) {
+    while (curr != NULL) {
         curr = curr->next;
     }
-    curr->next = node;
+    curr = node;
     return list;
 }
 
@@ -37,10 +37,9 @@ list_t list_remove(list_t list, size_t index, void **removed) {
     }
 
     if (index == 0) {
-        struct list_node *next_head = list->next;
         if (removed) *removed = list->data;
         free(list);
-        return next_head;
+        return list -> next;
     }
 
     struct list_node *curr = list;
@@ -56,7 +55,6 @@ list_t list_remove(list_t list, size_t index, void **removed) {
     struct list_node *target = curr->next;
     curr->next = target->next;
     if (removed) *removed = target->data;
-    free(target);
     return list;
 }
 
@@ -72,15 +70,14 @@ size_t list_size(list_t list) {
 
 void *list_get(list_t list, size_t index) {
     struct list_node *curr = list;
-    for (size_t i = 0; i < index && curr != NULL; i++) {
+    for (size_t i = 0; i < index; i++) {
         curr = curr->next;
     }
-    return curr ? curr->data : NULL;
+    return curr -> data;
 }
 
 void list_destroy(list_t list) {
     while (list != NULL) {
-        struct list_node *next = list->next;
         free(list);
         list = next;
     }
